@@ -2,7 +2,7 @@ import pandas as pd
 import snowflake.connector
 import os
 from dotenv import load_dotenv
-from src.utils.config import get_base_dir
+from src.utils.config import get_base_dir, get_data_dir
 from pathlib import Path
 import csv
 
@@ -42,6 +42,9 @@ def connect():
         return None
 
 
+#----------------------------------------------------------------
+# Función que sube un csv a Snowflake y lo carga en una tabla RAW
+#----------------------------------------------------------------
 
 
 def load_data(conn, file_path):
@@ -55,7 +58,7 @@ def load_data(conn, file_path):
         cols = [c.strip().upper() for c in next(csv.reader(f))]
 
     with conn.cursor() as cur:
-        
+
         # 1) Tabla destino (todo VARCHAR; el tipado se hace en SILVER)
         col_defs = ", ".join(f"{c} VARCHAR" for c in cols)
         cur.execute(f"CREATE OR REPLACE TABLE {table} ({col_defs})")
@@ -81,4 +84,35 @@ def load_data(conn, file_path):
 
     print(f"{table}: {rows:,} filas cargadas")
     return rows
+
+
+def load_files():
+
+    data_dir = get_data_dir()
+
+    archivos = list(data_dir.glob("*.csv"))
+
+    if not archivos:
+        print(f"No se encontraron archivos CSV en {data_dir}")
+        return
+
+    conn = None
+
+    try:
+        conn = connect()
+        if conn is None:
+            return
         
+        for archivo in archivos:
+            print(f"Cargando {archivo.name}...")
+            load_data(conn, archivo)
+
+    except Exception as e:
+        print(f"Error al cargar archivos: {e}")
+
+    finally:
+        if conn:
+            conn.close()
+            print("Conexión cerrada")
+
+    
