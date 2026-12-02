@@ -17,3 +17,4 @@ FROM (
     FROM RAW.PLAYER_VALUATIONS
 ) AS t
 WHERE t.temporada IS NOT NULL;
+
