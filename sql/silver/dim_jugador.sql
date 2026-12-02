@@ -5,7 +5,8 @@ SELECT
     NULLIF(TRIM(POSITION), '')                      AS posicion,
     NULLIF(TRIM(SUB_POSITION), '')                  AS subposicion,
     NULLIF(TRIM(FOOT), '')                          AS pie,
-    NULLIF(TRY_TO_NUMBER(HEIGHT_IN_CM), 0)          AS altura_cm,
+    CASE WHEN TRY_TO_NUMBER(HEIGHT_IN_CM) BETWEEN 140 AND 215
+     THEN TRY_TO_NUMBER(HEIGHT_IN_CM) END           AS altura_cm,
     TRY_TO_TIMESTAMP(DATE_OF_BIRTH::STRING)::DATE   AS fecha_nacimiento,
     NULLIF(TRIM(COUNTRY_OF_CITIZENSHIP), '')        AS nacionalidad,
     CURRENT_CLUB_ID                                 AS club_actual_id,
@@ -13,3 +14,7 @@ SELECT
     NULLIF(TRY_TO_NUMBER(MARKET_VALUE_IN_EUR), 0)   AS valor_mercado_actual_eur
 FROM RAW.PLAYERS
 QUALIFY ROW_NUMBER() OVER (PARTITION BY PLAYER_ID ORDER BY LAST_SEASON DESC) = 1;
+
+-- Añadir jugador huérfano
+INSERT INTO SILVER.DIM_JUGADOR (id_jugador, nombre, posicion, subposicion, pie, nacionalidad)
+VALUES (380365, 'Desconocido', 'Desconocida', 'Desconocida', 'Desconocido', 'Desconocida');
