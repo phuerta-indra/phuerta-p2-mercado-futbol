@@ -208,9 +208,9 @@ Para que un jugador reciba un score, debe cumplir unos requisitos mínimos para 
 
 **Cómo interpretar el score:**
 
-• Solo es comparable dentro de un mismo grupo (temporada, competición y posición). Un 8,0 de un delantero y un 8,0 de un defensa no significan el mismo nivel.
-• No es aditivo. No se suma ni se promedia con una media simple. Al agregar por encima del grano de la tabla de hechos (por ejemplo, un jugador en toda una temporada) se usa una media ponderada por minutos en Power BI.
-• Un jugador que cambió de club en la misma competición y temporada tiene dos filas y dos scores, cada uno calculado con sus minutos en ese club.
+- Solo es comparable dentro de un mismo grupo (temporada, competición y posición). Un 8,0 de un delantero y un 8,0 de un defensa no significan el mismo nivel.
+- No es aditivo. No se suma ni se promedia con una media simple. Al agregar por encima del grano de la tabla de hechos (por ejemplo, un jugador en toda una temporada) se usa una media ponderada por minutos en Power BI.
+- Un jugador que cambió de club en la misma competición y temporada tiene dos filas y dos scores, cada uno calculado con sus minutos en ese club.
 
 
 
