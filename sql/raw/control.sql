@@ -125,3 +125,62 @@ FROM RAW.GAMES GROUP BY season ORDER BY season;
 -- 6b) Tipos de competición (para decidir qué se incluye: ligas, copas, selecciones...)
 SELECT type, sub_type, COUNT(*) AS competiciones
 FROM RAW.COMPETITIONS GROUP BY type, sub_type ORDER BY competiciones DESC;
+
+
+-- Duplicados: un jugador por partido
+SELECT game_id, player_id, COUNT(*) AS n
+FROM RAW.APPEARANCES
+GROUP BY game_id, player_id
+HAVING COUNT(*) > 1
+LIMIT 20;
+
+-- Partidos duplicados en GAMES
+SELECT game_id, COUNT(*) AS n
+FROM RAW.GAMES
+GROUP BY game_id
+HAVING COUNT(*) > 1;
+
+-- Huérfanos de apariciones (una fila por tipo)
+SELECT 'partido' AS tipo, COUNT(*) AS n
+FROM RAW.APPEARANCES a
+WHERE NOT EXISTS (SELECT 1 FROM RAW.GAMES g WHERE g.game_id = a.game_id)
+UNION ALL
+SELECT 'jugador', COUNT(*)
+FROM RAW.APPEARANCES a
+WHERE NOT EXISTS (SELECT 1 FROM RAW.PLAYERS p WHERE p.player_id = a.player_id)
+UNION ALL
+SELECT 'club', COUNT(*)
+FROM RAW.APPEARANCES a
+WHERE NOT EXISTS (SELECT 1 FROM SILVER.DIM_CLUB club WHERE club.id_club = a.player_club_id)
+UNION ALL
+SELECT 'competicion', COUNT(*)
+FROM RAW.APPEARANCES a
+WHERE NOT EXISTS (SELECT 1 FROM SILVER.DIM_COMPETICION c WHERE c.id_competicion = a.competition_id);
+
+-- Valores raros en las medidas
+SELECT
+  COUNT(*) AS filas,
+  COUNT_IF(TRY_TO_NUMBER(minutes_played) IS NULL) AS minutos_nulos,
+  COUNT_IF(TRY_TO_NUMBER(minutes_played) < 0)     AS minutos_negativos,
+  COUNT_IF(TRY_TO_NUMBER(minutes_played) > 120)   AS minutos_mas_120,
+  COUNT_IF(TRY_TO_NUMBER(goals) IS NULL)          AS goles_nulos,
+  COUNT_IF(TRY_TO_NUMBER(yellow_cards) > 1)       AS dos_amarillas_o_mas,
+  COUNT_IF(TRY_TO_NUMBER(red_cards) > 1)          AS rojas_mas_1
+FROM RAW.APPEARANCES;
+
+-- ¿Los 2 huérfanos son el jugador 380365?
+SELECT player_id, COUNT(*) AS apariciones
+FROM RAW.APPEARANCES a
+WHERE NOT EXISTS (SELECT 1 FROM SILVER.DIM_JUGADOR p WHERE p.id_jugador = a.player_id)
+GROUP BY player_id;
+
+-- Las 3 filas con más de 120 minutos
+SELECT game_id, player_id, minutes_played, date
+FROM RAW.APPEARANCES
+WHERE minutes_played > 120;
+
+-- Cómo se combinan amarillas y rojas
+SELECT yellow_cards, red_cards, COUNT(*) AS n
+FROM RAW.APPEARANCES
+GROUP BY yellow_cards, red_cards
+ORDER BY yellow_cards, red_cards;

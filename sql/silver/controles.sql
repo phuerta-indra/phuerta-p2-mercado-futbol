@@ -223,3 +223,92 @@ SELECT MIN(id_temporada) AS desde, MAX(id_temporada) AS hasta,
        COUNT(DISTINCT id_temporada) AS temporadas
 FROM SILVER.FACT_JUGADOR_TEMPORADA;
 
+
+-- ==================================================
+--  Controles para fact jugador partido
+-- ==================================================
+
+-- Grano: debe devolver 0 filas
+SELECT id_partido, id_jugador, COUNT(*) AS n
+FROM SILVER.FACT_JUGADOR_PARTIDO
+GROUP BY id_partido, id_jugador
+HAVING COUNT(*) > 1;
+
+-- Claves sin ficha en las dimensiones (jugador y competición deberían dar 0;
+-- local y visitante pueden dar clubes por completar en DIM_CLUB)
+SELECT 'jugador' AS tipo, COUNT(*) AS n
+FROM SILVER.FACT_JUGADOR_PARTIDO f
+WHERE NOT EXISTS (SELECT 1 FROM SILVER.DIM_JUGADOR d WHERE d.id_jugador = f.id_jugador)
+UNION ALL
+SELECT 'club', COUNT(*)
+FROM SILVER.FACT_JUGADOR_PARTIDO f
+WHERE NOT EXISTS (SELECT 1 FROM SILVER.DIM_CLUB d WHERE d.id_club = f.id_club)
+UNION ALL
+SELECT 'club_local', COUNT(*)
+FROM SILVER.FACT_JUGADOR_PARTIDO f
+WHERE NOT EXISTS (SELECT 1 FROM SILVER.DIM_CLUB d WHERE d.id_club = f.id_club_local)
+UNION ALL
+SELECT 'club_visitante', COUNT(*)
+FROM SILVER.FACT_JUGADOR_PARTIDO f
+WHERE NOT EXISTS (SELECT 1 FROM SILVER.DIM_CLUB d WHERE d.id_club = f.id_club_visitante)
+UNION ALL
+SELECT 'competicion', COUNT(*)
+FROM SILVER.FACT_JUGADOR_PARTIDO f
+WHERE NOT EXISTS (SELECT 1 FROM SILVER.DIM_COMPETICION d WHERE d.id_competicion = f.id_competicion);
+
+-- Filas donde el club del jugador no es ni el local ni el visitante
+SELECT COUNT(*) AS club_no_coincide
+FROM SILVER.FACT_JUGADOR_PARTIDO
+WHERE id_club NOT IN (id_club_local, id_club_visitante);
+
+-- Resultados
+SELECT resultado, COUNT(*) AS n
+FROM SILVER.FACT_JUGADOR_PARTIDO
+GROUP BY resultado
+ORDER BY resultado;
+
+-- Distribución de la nota
+SELECT
+  COUNT(*)                         AS filas,
+  ROUND(AVG(nota_partido), 2)      AS media,
+  MIN(nota_partido)                AS minimo,
+  MAX(nota_partido)                AS maximo,
+  COUNT_IF(nota_partido = 10)      AS en_10,
+  COUNT_IF(nota_partido = 1)       AS en_1
+FROM SILVER.FACT_JUGADOR_PARTIDO;
+
+-- Temporadas, para compararlas con DIM_TEMPORADA
+SELECT id_temporada, COUNT(*) AS filas
+FROM SILVER.FACT_JUGADOR_PARTIDO
+GROUP BY id_temporada
+ORDER BY id_temporada;
+
+WITH equipos AS (
+  SELECT TRY_TO_NUMBER(home_club_id) AS id_club, home_club_name AS nombre
+  FROM RAW.GAMES
+  WHERE TRY_TO_NUMBER(game_id) IN (SELECT id_partido FROM SILVER.FACT_JUGADOR_PARTIDO)
+  UNION ALL
+  SELECT TRY_TO_NUMBER(away_club_id), away_club_name
+  FROM RAW.GAMES
+  WHERE TRY_TO_NUMBER(game_id) IN (SELECT id_partido FROM SILVER.FACT_JUGADOR_PARTIDO)
+)
+SELECT
+  id_club,
+  MAX(nombre) AS nombre,
+  COUNT(*)    AS partidos
+FROM equipos e
+WHERE NOT EXISTS (SELECT 1 FROM SILVER.DIM_CLUB d WHERE d.id_club = e.id_club)  -- club_id: clave de DIM_CLUB
+GROUP BY id_club
+ORDER BY partidos DESC;
+
+
+SELECT tipo_equipo, COUNT(*) AS n
+FROM SILVER.DIM_CLUB
+GROUP BY tipo_equipo;
+
+
+
+
+
+
+

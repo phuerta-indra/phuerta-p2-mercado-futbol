@@ -49,4 +49,6 @@ ON  t.fk_jugador = s.fk_jugador AND t.fk_temporada = s.fk_temporada
 AND t.fk_club = s.fk_club       AND t.fk_competicion = s.fk_competicion
 WHEN MATCHED THEN UPDATE SET t.score_10 = s.score_10;
 
+SELECT SCORE_10, COUNT(*) FROM GOLD.FACT_JUGADOR_TEMPORADA GROUP BY SCORE_10;
 
+SELECT * FROM GOLD.DIM_JUGADOR LIMIT 10;
