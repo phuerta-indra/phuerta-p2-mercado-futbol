@@ -71,3 +71,5 @@ SELECT
 FROM equipos e
 WHERE NOT EXISTS (SELECT 1 FROM SILVER.DIM_CLUB d WHERE d.id_club = e.id_club)
 GROUP BY id_club;
+
+
