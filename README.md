@@ -154,63 +154,29 @@ Para asegurar la integridad de los datos:
 
 #### Score por jugador
 
-El score se ha definido siguiendo las valoraciones que hace LaLiga Fantasy. El modelo mantiene la idea pero cambia el cálculo.
+El score se ha calculado por jugador en su actuación individual en cada partido disputado. Este cálculo tiene en cuenta los datos más relevantes que proporcionan los datasets como goles, asistencias, minutos jugados o tarjetas.
 
-Este score mide cuánto destaca un jugador respecto a los jugadores de su grupo (misma temporada, competición y posición). Tiene una escala de 0 a 10, donde 10 es el mejor de su grupo y 0 el peor. Es una posición relativa, es decir, que si un score es 8,5 significa que el jugador supera al 85% de los jugadores del grupo con los que se está comparando.
+El calculo es sencillo:
 
-**Requisitos:**
+ 1) Todos los jugadores parten de un 6 (representando un rendimiento normal)
+ 2) Suma por aportación en ataque:
+    - +0,5 por gol
+    - +0,35 por asistencia
+3) Resta por indisciplina:
+    - -0,5 por cada tarjeta amarilla
+    - -2 por cada tarjeta roja/expulsión (incluyendo la doble amarilla que no se registra en el dataset como roja)
+  
+4) Pocos minutos: si el jugador suma menos de 45 minutos, lo que suma por goles y asistencias se reduce a la mitad.
+5) Límites: el valor del score se mantiene entre 0 y 10 redondeando a dos decimales.
 
-Para que un jugador reciba un score, debe cumplir unos requisitos mínimos para garantizar la consistencia y limpieza del valor. Así un jugador que entró 10 minutos y marcó 2 goles, no distorsiona las métricas:
+De esta forma todos los jugadores tienen una nota sin importar los minutos que jueguen. Además, es difícil llegar a una nota alta habiendo jugado pocos minutos, evitando así notas extremas.
 
-  - Mínimo de 180 minutos (2 partidos completos): este umbral es común para todas las competiciones.
-  - Grupos de al menos 10 jugadores: para que los percentiles no den saltos bruscos
-
-**Cálculo:**
-
- - Paso 1: Tres medidas por fila
-  ```
-  ofensiva      = (goles + 0,7 × asistencias) × 90 / minutos
-  disciplina    = (amarillas + 3 × rojas) × 90 / minutos
-  participación = minutos
-  ```
-
-  - Paso 2: primer percentil, cada medida se pasa a una escala entre 0 y 1
-
-  ```
-  percentil(x) = (puesto de x en orden ascendente − 1) / (jugadores del grupo − 1)
-
-  p_ofensiva      = percentil(ofensiva)
-  p_participación = percentil(participación)
-  p_disciplina    = percentil(disciplina), ordenando de mayor a menor
-  ```
-
-  - Paso 3: Equivalencia según la posición
-
-  ```
-  nota_bruta = w_ofensiva × p_ofensiva + w_participación × p_participación + w_disciplina × p_disciplina
-  ```
-
-  Pesos:
-
-  | Posición | w_ofensiva | w_participación | w_disciplina |
-|---|---:|---:|---:|
-| Delantero | 0,60 | 0,25 | 0,15 |
-| Centrocampista | 0,45 | 0,35 | 0,20 |
-| Defensa y portero | 0,20 | 0,55 | 0,25 |
-
- - Paso 4: escala 0-10
-
-  ```
-  score_10 = 10 × percentil(nota_bruta)   dentro del mismo grupo, redondeado a 2 decimales
-  ```
-
-  > **Ejemplo:** Un delantero con percentiles de 0,9 en ofensiva, 0,7 en participación y 0,5 en disciplina: 0,6 × 0,9 + 0,25 × 0,7 + 0,15 × 0,5 = 0,79. Si esa nota supera al 85 % de los delanteros de su competición y temporada, su score es 8,5.
-
-**Cómo interpretar el score:**
-
-- Solo es comparable dentro de un mismo grupo (temporada, competición y posición). Un 8,0 de un delantero y un 8,0 de un defensa no significan el mismo nivel.
-- No es aditivo. No se suma ni se promedia con una media simple. Al agregar por encima del grano de la tabla de hechos (por ejemplo, un jugador en toda una temporada) se usa una media ponderada por minutos en Power BI.
-- Un jugador que cambió de club en la misma competición y temporada tiene dos filas y dos scores, cada uno calculado con sus minutos en ese club.
+Limitaciones:
+  - Pocas estadísticas por partido (faltan tiros, a puerta, pases...)
+  - Esto hace que los porteros y defensas tengas generalmente notas bajas
 
 
 
+
+
+ 
