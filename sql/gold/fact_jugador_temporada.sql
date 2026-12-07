@@ -41,7 +41,8 @@ SELECT
     f.GOLES::NUMBER(18,0)       AS goles,
     f.ASISTENCIAS::NUMBER(18,0) AS asistencias,
     f.AMARILLAS::NUMBER(18,0)   AS amarillas,
-    f.ROJAS::NUMBER(18,0)       AS rojas
+    f.ROJAS::NUMBER(18,0)       AS rojas,
+    f.score                     AS score
 FROM SILVER.FACT_JUGADOR_TEMPORADA f
 INNER JOIN GOLD.DIM_JUGADOR     dj ON f.ID_JUGADOR::NUMBER   = dj.pk_jugador
 INNER JOIN GOLD.DIM_CLUB        dc ON f.ID_CLUB::NUMBER      = dc.pk_club
