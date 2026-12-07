@@ -19,6 +19,7 @@
       - [Claves relacionales](#claves-relacionales)
       - [Modelo de Estrella](#modelo-de-estrella)
       - [Integridad](#integridad)
+      - [Controles de calidad y decisiones:](#controles-de-calidad-y-decisiones-1)
       - [Score por jugador](#score-por-jugador)
 
 ## Introducción
@@ -121,14 +122,55 @@ En la capa SILVER se han creado las dimensiones y la tabla de hechos, todavía s
     - Asistencias
     - Amarillas
     - Rojas
+    - Score
 
     Se construye a partir de [appearances.csv](data/appearances.csv) y se localiza la temporada a través de [games.csv](data/games.csv).
       
     > **Granularidad:** jugador x temporada x club x competición
 
+ - **Fact jugador partido:**
+    
+    - Identificador partido
+    - Fecha
+    - Identificador jugador
+    - Identificador club
+    - Identificador club local
+    - Identificador club visitante
+    - Identificador competición
+    - Identificador temporada
+    - Resultado
+    - Minutos jugados
+    - Goles
+    - Asistencias
+    - Amarillas
+    - Rojas 
+    - Nota del partido
+  
+    > **Granularidad:** jugador x partido
+
 #### Controles de Calidad y Decisiones
 
-
+- **Solo tablas finales en silver:** dimensiones y hechos. No se conservan tablas
+  intermedias (por ejemplo, de apariciones).
+- **Jugador sin ficha (id 380365):** aparece en 2 apariciones, pero no existe en
+  `PLAYERS`. En vez de descartarlo, se añade su ficha a `DIM_JUGADOR`, para no perder
+  esas filas y mantener la integridad referencial. [confirmar cómo se rellenó la ficha]
+- **Clubes sin ficha:** había cientos de `club_id` en los hechos sin registro en
+  `CLUBS` (clubes menores de copas y selecciones). Se completó `DIM_CLUB` con esos
+  equipos, obteniéndolos de los propios datos de partidos (`RAW.GAMES`).
+- **Club o selección:** `DIM_CLUB` incluye la columna `tipo_equipo` con los valores
+  `'Club'` y `'Selección'`, para distinguir selecciones nacionales (p. ej. las de
+  competiciones como FIWC o AFCN) de clubes.
+- **Competiciones sin ficha:** se añadieron manualmente a `DIM_COMPETICION` las
+  4 competiciones huérfanas (POCP, CGB, KLUB, UKRS).
+- **Selecciones en competiciones:** se añadió `es_seleccion` a `DIM_COMPETICION`
+  para identificar las competiciones de selecciones.
+- **Dimensión de jugador:** se usa la nacionalidad (`country_of_citizenship`) en
+  lugar del país de nacimiento.
+- **Dimensión de club:** se elimina la competición doméstica; el club se relaciona
+  con la competición a través de los hechos.
+- **Anomalías detectadas:** 13 jugadores con altura entre 17 y 19 cm, y 25 temporadas
+  en la dimensión frente a 12 en el hecho. [confirmar si se corrigen o se dejan como están]
 
 
 
@@ -153,6 +195,13 @@ Para asegurar la integridad de los datos:
   - Sin duplicados en el grano de la tabla de hechos
   - Sin huérfanos: todas las `fk_*` tienen una correspondencia en su dimensión
   - El recuento de filas en GOLD coincide con el de SILVER
+
+#### Controles de calidad y decisiones: 
+- Las claves de las dimensiones se renombran como `pk_*` y las de las facts como `fk_*`.
+- Las facts se construyen con `INNER JOIN` a todas las dimensiones, y se comprueba
+  que gold tiene las mismas filas que silver.
+- `DIM_CLUB` se relaciona tres veces con `FACT_JUGADOR_PARTIDO`: club del jugador,
+  club local y club visitante.
 
 #### Score por jugador
 
