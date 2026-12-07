@@ -107,22 +107,24 @@ En la capa SILVER se han creado las dimensiones y la tabla de hechos, todavía s
 
 #### Hechos
 
-En la tabla de hechos está compuesto por las siguientes columnas:
+ - **Fact jugador temporada:**
 
- - Identificador Jugador
- - Identificador Temporada
- - Identificador Club
- - Identificador Competición
- - Partidos
- - Minutos
- - Goles
- - Asistencias
- - Amarillas
- - Rojas
+    En la tabla de hechos está compuesto por las siguientes columnas:
 
-Se construye a partir de [appearances.csv](data/appearances.csv) y se localiza la temporada a través de [games.csv](data/games.csv).
-  
-> **Granularidad:** jugador x temporada x club x competición
+    - Identificador Jugador
+    - Identificador Temporada
+    - Identificador Club
+    - Identificador Competición
+    - Partidos
+    - Minutos
+    - Goles
+    - Asistencias
+    - Amarillas
+    - Rojas
+
+    Se construye a partir de [appearances.csv](data/appearances.csv) y se localiza la temporada a través de [games.csv](data/games.csv).
+      
+    > **Granularidad:** jugador x temporada x club x competición
 
 #### Controles de Calidad y Decisiones
 
