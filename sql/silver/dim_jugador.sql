@@ -18,3 +18,12 @@ QUALIFY ROW_NUMBER() OVER (PARTITION BY PLAYER_ID ORDER BY LAST_SEASON DESC) = 1
 -- Añadir jugador huérfano
 INSERT INTO SILVER.DIM_JUGADOR (id_jugador, nombre, posicion, subposicion, pie, nacionalidad)
 VALUES (380365, 'Desconocido', 'Desconocida', 'Desconocida', 'Desconocido', 'Desconocida');
+
+-- Añadir columna de fotos
+ALTER TABLE SILVER.DIM_JUGADOR ADD COLUMN url_foto VARCHAR;
+
+UPDATE SILVER.DIM_JUGADOR d
+SET url_foto = r.IMAGE_URL
+FROM RAW.PLAYERS r
+WHERE d.ID_JUGADOR = r.PLAYER_ID;
+
