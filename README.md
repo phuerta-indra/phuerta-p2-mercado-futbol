@@ -21,6 +21,7 @@
       - [Integridad](#integridad)
       - [Controles de calidad y decisiones:](#controles-de-calidad-y-decisiones-1)
       - [Score por jugador](#score-por-jugador)
+  - [Dashboard Power BI](#dashboard-power-bi)
 
 ## Introducción
 
@@ -148,6 +149,15 @@ En la capa SILVER se han creado las dimensiones y la tabla de hechos, todavía s
   
     > **Granularidad:** jugador x partido
 
+ - **Fact valor mercado:**
+     - Identificador jugador
+     - Identificador temporada
+     - Fecha de valoración
+     - Valor de mercado en euros
+
+    > **Granularidad:** jugador x temporada
+
+
 #### Controles de Calidad y Decisiones
 
 - **Solo tablas finales en silver:** dimensiones y hechos. No se conservan tablas
@@ -185,7 +195,9 @@ Los tipos de datos para las claves son los mismos en ambos lados de la relación
 
 #### Modelo de Estrella
 
+En esta ocasión, se hicieron varias tablas de hechos construyendo así una constelación de 3 modelos de estrella:
 
+![Modelo Estrella](img/estrella.png)
 
 #### Integridad
 
@@ -225,6 +237,18 @@ De esta forma todos los jugadores tienen una nota sin importar los minutos que j
 Limitaciones:
   - Pocas estadísticas por partido (faltan tiros, a puerta, pases...)
   - Esto hace que los porteros y defensas tengas generalmente notas bajas
+
+## Dashboard Power BI
+
+El dashboard está estructurado en 5 hojas: un resumen ejecutivo, una hoja de mercado para analizar clubes y ligas, información sobre un club en concreto, ficha de un jugador en concreto y una hoja de oportunidades de fichaje.
+
+![Resumen Ejecutivo](img/1.png)
+
+![Mercado: club y liga](img/2.png)
+
+![Información club](img/3.png)
+
+![Ficha jugador](img/4.png)
 
 
 
