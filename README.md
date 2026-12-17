@@ -183,8 +183,6 @@ En la capa SILVER se han creado las dimensiones y la tabla de hechos, todavía s
   en la dimensión frente a 12 en el hecho. [confirmar si se corrigen o se dejan como están]
 
 
-
-
 ### Capa GOLD
 
 #### Claves relacionales
@@ -238,6 +236,49 @@ Limitaciones:
   - Pocas estadísticas por partido (faltan tiros, a puerta, pases...)
   - Esto hace que los porteros y defensas tengas generalmente notas bajas
 
+### Vista Oportunidad de Fichaje
+
+Vista que alimenta la última hoja del informe de Power BI (**Oportunidades de fichaje**). Responde a una pregunta: **¿qué jugadores rinden más de lo que cuestan?**
+
+Devuelve **una fila por jugador** con su rendimiento en la última temporada, su valor de mercado actual y un **índice de oportunidad de 0 a 100**. El índice compara a cada jugador solo con los de su misma posición y su mismo tramo de valor.
+
+La lógica se construye en tres pasos (una CTE por paso):
+
+1. **`temporada_actual`**: localiza la última temporada en `DIM_TEMPORADA` mediante el indicador `es_ultima`.
+2. **`rendimiento`**: agrega `FACT_JUGADOR_TEMPORADA` por jugador para esa temporada. Un jugador puede tener varias filas (varios clubes o competiciones), así que suma partidos, minutos, goles y asistencias, y calcula el **score medio ponderado por minutos**. Solo se conservan jugadores con **al menos 900 minutos** (unos 10 partidos completos) para que el score sea representativo.
+3. **`base`**: une con `DIM_JUGADOR` para añadir los datos descriptivos, calcula la edad y asigna el **tramo de valor** a partir del valor de mercado actual. Se descartan jugadores sin valor de mercado.
+
+El `SELECT` final aplica funciones de ventana sobre cada grupo (posición + tramo de valor) para calcular:
+
+- `score_medio_grupo`: media del score de los jugadores del grupo.
+- `jugadores_en_grupo`: tamaño del grupo.
+- `dif_score_grupo`: puntos de score por encima (o por debajo) de la media de su grupo.
+- `indice_oportunidad`: **percentil del score dentro del grupo**, de 0 a 100. Un 95 significa que el jugador rinde más que el 95 % de los de su misma posición y tramo de precio. Si el grupo tiene menos de 10 jugadores queda a `NULL`, porque con tan pocos el percentil no es fiable.
+
+### Tramos de valor
+
+| Tramo | Valor de mercado |
+|---|---|
+| 1. Hasta 2 M | menos de 2 M€ |
+| 2. De 2 a 10 M | de 2 a 10 M€ |
+| 3. De 10 a 30 M | de 10 a 30 M€ |
+| 4. Más de 30 M | 30 M€ o más |
+
+Los umbrales están en un único `CASE` de la CTE `base`, por lo que se pueden ajustar fácilmente.
+
+### Columnas principales
+
+| Columna | Descripción |
+|---|---|
+| `pk_jugador`, `nombre`, `posicion`, `nacionalidad`, `club_actual`, `url_foto` | Datos del jugador (`DIM_JUGADOR`) |
+| `edad` | Años cumplidos a la fecha de ejecución |
+| `valor_mercado_eur`, `valor_mercado_millones` | Valor de mercado actual |
+| `tramo_valor` | Tramo de precio (ver tabla anterior) |
+| `partidos_temporada`, `minutos_temporada`, `goles_temporada`, `asistencias_temporada` | Totales de la última temporada |
+| `score_medio` | Score medio ponderado por minutos (0-10) |
+| `score_medio_grupo`, `jugadores_en_grupo`, `dif_score_grupo` | Referencia del grupo de comparación |
+| `indice_oportunidad` | Percentil dentro del grupo (0-100) |
+
 ## Dashboard Power BI
 
 El dashboard está estructurado en 5 hojas: un resumen ejecutivo, una hoja de mercado para analizar clubes y ligas, información sobre un club en concreto, ficha de un jugador en concreto y una hoja de oportunidades de fichaje.
@@ -250,7 +291,7 @@ El dashboard está estructurado en 5 hojas: un resumen ejecutivo, una hoja de me
 
 ![Ficha jugador](img/4.png)
 
-
+![Oportunidad Fichaje](img/5.png)
 
 
 
